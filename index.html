@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel='shortcut icon' href='socialfilter-icon.png' type='image/x-icon' />
+  <script src='libs/tailwindcss.min.js'></script>
+  <script src="libs/dom-to-image.min.js"></script>
+  <link rel='stylesheet' href='./style.css' />
+  <title>SocialFilter - Share your photo and image editing style presets with others.</title>
+</head>
+<body class="bg-[#222222]">
+
+
+<div class="flex">
+
+
+
+<!-- Buttons -->
+  <div id="buttonsContainer" class="scrollable-panel w-64 flex flex-col items-center gap-0 p-0 bg-[#000000]">
+  
+
+
+  <div class="flex flex-col items-center mt-1 w-full">
+  
+  <!-- Icon buttons row -->
+  <div class="flex items-center gap-4 mt-1">
+    <!-- Remove All Filters -->
+    <button id="resetBtn"
+      title="Reset All Filters"
+      class="ui-icon w-10 h-10 flex items-center justify-center">
+      <img src="ui-icons/reset.png" alt="Reset Filters" class="w-[21px] h-[21px] invert" />
+    </button>
+
+    <!-- Download Image -->
+    <button id="downloadImageBtn"
+      title="Download Image"
+      class="ui-icon w-10 h-10 flex items-center justify-center">
+      <img src="ui-icons/download.png" alt="Download" class="w-8 h-8 invert" />
+    </button>
+
+    <!-- Compare to Original -->
+    <button id="compareBtn"
+      title="Compare to Original"
+      class="ui-icon w-10 h-10 flex items-center justify-center">
+      <img src="ui-icons/compare.png" alt="Compare" class="w-8 h-8 invert" />
+    </button>
+  </div>
+
+  <!-- Full-width drop zone -->
+  <div id="image-drop-zone"
+    class="dropzone text-[15px] w-[95%] mt-2 text-center border-2 border-dashed border-gray-800 hover:border-gray-200 rounded-lg py-6">
+    Drop image here <br/> or click to import
+  </div>
+  
+  <input id="image-upload-input" type="file" accept="image/*" hidden>
+</div>
+
+
+
+
+
+
+<!-- built in presets -->
+  <div class="preset-buttons">
+
+    <button class="preset-btn" data-preset="unicorn">Unicorn</button>
+    <button class="preset-btn" data-preset="redrum">Red Rum</button>
+
+    <button class="preset-btn" data-preset="kral">Kral</button>
+    <button class="preset-btn" data-preset="diva">Diva</button>
+
+    <button class="preset-btn" data-preset="tv">TV</button>
+    <button class="preset-btn" data-preset="monocro">Monocro</button>
+ 
+  </div>
+
+
+<script>
+const scrollContainer = document.querySelector('.preset-buttons');
+
+// --- Drag to Scroll ---
+let isDragging = false;
+let startX;
+let startScrollLeft;
+
+scrollContainer.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  startX = e.pageX - scrollContainer.offsetLeft;
+  startScrollLeft = scrollContainer.scrollLeft;
+  scrollContainer.classList.add('dragging');
+});
+
+scrollContainer.addEventListener('mouseleave', () => {
+  isDragging = false;
+  scrollContainer.classList.remove('dragging');
+});
+
+scrollContainer.addEventListener('mouseup', () => {
+  isDragging = false;
+  scrollContainer.classList.remove('dragging');
+});
+
+scrollContainer.addEventListener('mousemove', (e) => {
+  if (!isDragging) return;
+  e.preventDefault();
+  const x = e.pageX - scrollContainer.offsetLeft;
+  const walk = (x - startX) * 2; // drag speed multiplier
+  scrollContainer.scrollLeft = startScrollLeft - walk;
+});
+
+// --- Wheel to Horizontal for Mice Only ---
+scrollContainer.addEventListener('wheel', (e) => {
+  // Only hijack if the vertical scroll is significant
+  // Small deltaY (trackpad swipe) should behave normally
+  if (Math.abs(e.deltaY) > 15) {
+    e.preventDefault();
+    scrollContainer.scrollLeft += e.deltaY; // scroll sideways
+  }
+}, { passive: false });
+</script>
+
+
+
+
+
+
+
+<!--  -->
+<!--  -->
+<!--  -->
+<!--  -->
+
+<!-- CUSTOM PRESETS -->
+
+<!--  -->
+<!--  -->
+<!--  -->
+<!--  -->
+
+<div class="flex -mt-3">
+<div class="ml-1 flex items-center cursor-pointer p-2"
+     onclick="document.getElementById('importSettingsBtn').click()">
+  <button id="importSettingsBtn"
+    title="Import Settings File"
+    class="ui-icon w-10 h-10 rotate-180 flex items-center justify-center">
+    <img src="ui-icons/download.png" alt="Download" class="w-8 h-8 invert" />
+  </button>
+  <p title="Import Settings File" class="ml-2 text-white text-sm tracking-tight leading-snug">Import Settings</p>
+</div>
+
+
+<div class="pl-2 bg-[#111] flex items-center cursor-pointer"
+     onclick="document.getElementById('downloadSettingsBtn').click()">
+  <button id="downloadSettingsBtn"
+    title="Download Current Settings"
+    class="ui-icon w-10 h-10 flex items-center justify-center">
+    <img src="ui-icons/download.png" alt="Download" class="w-8 h-8 invert" />
+  </button>
+  <p title="Download Current Settings" class="ml-2 text-white text-sm tracking-tight leading-snug">Download Settings</p>
+</div>
+
+
+<input type="file" id="settingsFileInput" accept=".json" style="display:none" />
+
+</div>
+
+
+<!-- Enter custom preset name input field -->
+<div class="w-full flex flex-col justify-center -mt-3 gap-1">
+  <input type="text" id="newCustomPresetName" placeholder=" Enter Custom Preset Name" class="bg-[#222222] text-white px-4 py-2"/>
+    
+
+
+<div class="flex">
+  <div class="bg-[#111] w-1/2 flex items-center cursor-pointer p-2"
+     onclick="document.getElementById('createCustomPresetBtn').click()">
+  <button id="createCustomPresetBtn"
+    title="Create Custom Preset"
+    class="ui-icon ml-2 w-10 h-10 flex items-center justify-center">
+    <img src="ui-icons/create.png" alt="Create / flaticon -> hidemaru" class="w-7 h-7 invert" />
+  </button>
+  <p title="Create Custom Preset" class="ml-2 text-white text-sm tracking-tight leading-snug">Create Preset</p>
+</div>
+
+
+  <div class="ml-4 flex items-center cursor-pointer" onclick="document.getElementById('clearCustomPresetsBtn').click()">
+  <button id="clearCustomPresetsBtn"
+    title="Remove All Custom Presets"
+    class="ui-icon w-10 h-10 flex items-center justify-center">
+    <img src="ui-icons/remove.png" alt="Remove / flaticon" class="w-6 h-6 invert" />
+  </button>
+  <p title="Remove All Custom Presets" class="ml-1.5 text-white text-sm tracking-tight leading-snug">Delete Presets</p>
+</div>
+
+   </div>
+
+
+
+  <!-- Created Custom Preset Buttons Container-->
+  <div id="customPresetButtonsContainer" class="-mx-1 mt-0 mb-4 flex flex-wrap flex-col gap-1"></div>
+</div>
+
+
+
+<!--  -->
+<!--  -->
+<!--  -->
+<!-- \buttons (left side) -->
+</div>
+
+
+
+
+
+
+
+
+ <!-- Main center area -->
+  <div id="canvas-container" class="flex overflow-hidden">
+    <canvas id="canvas"></canvas>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Controls fixed on the right -->
+<div id="controls" class="scrollable-panel flex items-center mt-2">
+
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+      <label for="brightness-slider" class="text-center">Brightness</label>
+      <input type="range" id="brightness-slider" min="0" max="2" step="0.01" value="1" class="w-full slider-fill">
+      <span id="brightness-value" class="text-sm">1</span>
+    </div>
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+      <label for="fade-slider" class="text-center">Crush / Fade</label>
+      <input type="range" id="fade-slider" min="-2" max="1" step="0.01" value="0" class="w-full slider-fill">
+      <span id="fade-value" class="text-sm">0</span>
+    </div>
+  </div>
+  
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+    <label for="contrast-slider" class="text-center">Contrast</label>
+    <input type="range" id="contrast-slider" min="0" max="2" step="0.01" value="1" class="w-full slider-fill">
+    <span id="contrast-value" class="text-sm">1</span>
+    </div>
+
+  <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+    <label for="contrastBoost-slider" class="text-center"><span class="text-[#777]">&larr;</span> Contrast Boost</label>
+    <input type="range" id="contrastBoost-slider" min="0" max="2" step="0.01" value="1" class="w-full slider-fill">
+    <span id="contrastBoost-value" class="text-sm">1</span>
+  </div>
+  </div>
+
+
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+
+    <div class="flex gap-3 items-center">
+      <label for="saturation-slider">Saturation</label>
+    
+      <div class="flex gap-1">
+        <input type="checkbox" id="saturationHSL-checkbox">
+        <label for="saturationHSL-checkbox">HSL</label>
+      </div>
+    </div>
+    
+    <input type="range" id="saturation-slider" min="0" max="2" step="0.01" value="1" class="w-full slider-fill">
+    <span id="saturation-value" class="text-sm">1</span>
+  </div>
+
+
+  
+  
+  <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+    <div class="flex gap-3 items-center">
+      <label for="vibrance-slider">Vibrance</label>
+    
+      <div class="flex gap-1">
+        <input type="checkbox" id="vibranceHSL-checkbox">
+        <label for="vibranceHSL-checkbox">HSL</label>
+      </div>
+    </div>
+    
+    <input type="range" id="vibrance-slider" min="-1" max="1" step="0.01" value="0" class="w-full slider-fill">
+    <span id="vibrance-value" class="text-sm">0</span>
+  </div>
+  </div>
+
+
+
+
+<div id="curves-controls" class="w-full">
+  <!-- Red channel -->
+  <div class="flex flex-col mb-2 bg-[#222222] text-white">
+    <div class="flex justify-between mb-2 font-semibold text-white text-sm">
+      <div class="flex-1 text-center"><label for="curveR-shadow-slider" class="cursor-pointer">Shadows</label></div>
+      <div class="flex-1 text-center"><label for="curveR-mid-slider" class="cursor-pointer">Midtones</label></div>
+      <div class="flex-1 text-center"><label for="curveR-high-slider" class="cursor-pointer">Highlights</label></div>
+    </div>
+    <div class="flex justify-between gap-2">
+      <input type="range" id="curveR-shadow-slider" min="-255" max="255" value="0" class="w-[90px] slider-fill">
+      <input type="range" id="curveR-mid-slider" min="0" max="255" value="128" class="w-[90px] slider-fill">
+      <input type="range" id="curveR-high-slider" min="0" max="255" value="255" class="w-[90px] slider-fill">
+    </div>
+    <div class="flex justify-between mt-2 text-sm text-white font-semibold">
+      <div class="flex-1 text-center"><span id="curveRShadow-value">0</span></div>
+      <div class="flex-1 text-center"><span id="curveRMid-value">128</span></div>
+      <div class="flex-1 text-center"><span id="curveRHigh-value">255</span></div>
+    </div>
+  </div>
+
+  <!-- Green channel -->
+  <div class="flex flex-col mb-2 bg-[#222222] text-white">
+    <div class="flex justify-between mb-2 font-semibold text-white text-sm">
+      <div class="flex-1 text-center"><label for="curveG-shadow-slider" class="cursor-pointer">Shadows</label></div>
+      <div class="flex-1 text-center"><label for="curveG-mid-slider" class="cursor-pointer">Midtones</label></div>
+      <div class="flex-1 text-center"><label for="curveG-high-slider" class="cursor-pointer">Highlights</label></div>
+    </div>
+    <div class="flex justify-between gap-2">
+      <input type="range" id="curveG-shadow-slider" min="-255" max="255" value="0" class="w-[90px] slider-fill">
+      <input type="range" id="curveG-mid-slider" min="0" max="255" value="128" class="w-[90px] slider-fill">
+      <input type="range" id="curveG-high-slider" min="0" max="255" value="255" class="w-[90px] slider-fill">
+    </div>
+    <div class="flex justify-between mt-2 text-sm text-white font-semibold">
+      <div class="flex-1 text-center"><span id="curveGShadow-value">0</span></div>
+      <div class="flex-1 text-center"><span id="curveGMid-value">128</span></div>
+      <div class="flex-1 text-center"><span id="curveGHigh-value">255</span></div>
+    </div>
+  </div>
+
+  <!-- Blue channel -->
+  <div class="flex flex-col mb-0 bg-[#222222] text-white">
+    <div class="flex justify-between mb-2 font-semibold text-white text-sm">
+      <div class="flex-1 text-center"><label for="curveB-shadow-slider" class="cursor-pointer">Shadows</label></div>
+      <div class="flex-1 text-center"><label for="curveB-mid-slider" class="cursor-pointer">Midtones</label></div>
+      <div class="flex-1 text-center"><label for="curveB-high-slider" class="cursor-pointer">Highlights</label></div>
+    </div>
+    <div class="flex justify-between gap-2">
+      <input type="range" id="curveB-shadow-slider" min="-255" max="255" value="0" class="w-[90px] slider-fill">
+      <input type="range" id="curveB-mid-slider" min="0" max="255" value="128" class="w-[90px] slider-fill">
+      <input type="range" id="curveB-high-slider" min="0" max="255" value="255" class="w-[90px] slider-fill">
+    </div>
+    <div class="flex justify-between mt-2 text-sm text-white font-semibold">
+      <div class="flex-1 text-center"><span id="curveBShadow-value">0</span></div>
+      <div class="flex-1 text-center"><span id="curveBMid-value">128</span></div>
+      <div class="flex-1 text-center"><span id="curveBHigh-value">255</span></div>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  <div class="flex justify-between w-full">
+  <!-- Tint Red -->
+  <div class="flex flex-col items-center gap-2 bg-[#222222] text-white font-semibold text-sm">
+    <label for="tintR-slider" class="text-center text-white">Tint Red</label>
+    <input type="range" id="tintR-slider" min="-255" max="255" step="1" value="0" class="w-full slider-fill">
+    <span id="tintR-value">0</span>
+  </div>
+
+  <!-- Tint Green -->
+  <div class="flex flex-col items-center gap-2 bg-[#222222] text-white font-semibold text-sm">
+    <label for="tintG-slider" class="text-center text-white">Tint Green</label>
+    <input type="range" id="tintG-slider" min="-255" max="255" step="1" value="0" class="w-full slider-fill">
+    <span id="tintG-value">0</span>
+  </div>
+
+  <!-- Tint Blue -->
+  <div class="flex flex-col items-center gap-2 bg-[#222222] text-white font-semibold text-sm">
+    <label for="tintB-slider" class="text-center text-white">Tint Blue</label>
+    <input type="range" id="tintB-slider" min="-255" max="255" step="1" value="0" class="w-full slider-fill">
+    <span id="tintB-value">0</span>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+ <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+    <label for="lightLeakGradientBlendMode-dropdown" class="text-center">Leak Blend Mode</label>
+      <select id="lightLeakGradientBlendMode-dropdown" class="w-full rounded border bg-[#1A1A1A] px-2 py-1">
+        <option value="normal">Normal</option>
+
+        <!-- Darken group -->
+        <option value="multiply">Multiply</option>
+        <option value="darken">Darken</option>
+        <option value="color-burn">Color Burn</option>
+        <option value="subtract">Subtract</option>
+
+        <!-- Lighten group -->
+        <option value="screen">Screen</option>
+        <option value="lighten">Lighten</option>
+        <option value="color-dodge">Color Dodge</option>
+        <option value="add">Add / Linear Dodge</option>
+
+        <!-- Contrast / Overlay group -->
+        <option value="overlay">Overlay</option>
+        <option value="soft-light">Soft Light</option>
+        <option value="hard-light">Hard Light</option>
+
+        <!-- Inversion / Difference group -->
+        <option value="difference">Difference</option>
+        <option value="exclusion">Exclusion</option>
+      </select>
+    </div>
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+      <label for="lightLeakGradientOpacity-slider" class="text-center">Leak Opacity</label>
+      <input type="range" id="lightLeakGradientOpacity-slider" min="0.01" max="0.10" step="0.01" value="0.015" class="w-full slider-fill" />
+      <span id="lightLeakGradientOpacity-value">0.1</span>
+    </div>
+    <!--  -->
+  </div>
+
+
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+      <label for="lightLeakGradientOneSpread-slider" class="text-center">Leak 1 Spread</label>
+      <input type="range" id="lightLeakGradientOneSpread-slider" min="0" max="10" step="0.1" value="0" class="w-full slider-fill">
+      <span id="lightLeakGradientOneSpread-value">0</span>
+    </div>
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+      <label for="lightLeakGradientOneHue-slider" class="text-center">Light Leak 1 Hue</label>
+      <input type="range" id="lightLeakGradientOneHue-slider" min="0" max="360" value="0" class="w-full slider-fill">
+      <span id="lightLeakGradientOneHue-value">0</span>
+    </div>
+    <!--  -->
+  </div>
+
+
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+      <label for="lightLeakGradientOneDensity-slider" class="text-center">Leak 1 Density</label>
+      <input type="range" id="lightLeakGradientOneDensity-slider" min="0.1" max="1" step="0.1" value="1" class="w-full slider-fill" />
+      <span id="lightLeakGradientOneDensity-value">1</span>
+    </div>
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+    <label for="lightLeakGradientOnePosition-slider" class="text-center">Leak 1 Direction</label>
+      <input type="range" id="lightLeakGradientOnePosition-slider" min="0" max="5" step="0.1" value="0" class="w-full slider-fill">
+      <span id="lightLeakGradientOnePosition-value">0</span>
+    </div>
+    <!--  -->
+   </div>
+  
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+      <label for="lightLeakGradientTwoSpread-slider" class="text-center">Leak 2 Spread</label>
+      <input type="range" id="lightLeakGradientTwoSpread-slider" min="0" max="10" step="0.1" value="0" class="w-full slider-fill">
+      <span id="lightLeakGradientTwoSpread-value">0</span>
+    </div>
+
+      <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+      <label for="lightLeakGradientTwoHue-slider" class="text-center">Light Leak 2 Hue</label>
+      <input type="range" id="lightLeakGradientTwoHue-slider" min="0" max="360" value="0" class="w-full slider-fill">
+      <span id="lightLeakGradientTwoHue-value">0</span>
+    </div>
+<!--  -->
+  </div>
+
+  
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+      <label for="lightLeakGradientTwoDensity-slider" class="text-center">Leak 2 Density</label>
+      <input type="range" id="lightLeakGradientTwoDensity-slider" min="0.1" max="1" step="0.1" value="1" class="w-full slider-fill" />
+      <span id="lightLeakGradientTwoDensity-value">1</span>
+    </div>
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#1A1A1A] text-white font-semibold">
+    <label for="lightLeakGradientTwoDirection-dropdown" class="text-center">Leak 2 Position</label>
+      <select id="lightLeakGradientTwoDirection-dropdown" class="w-full rounded border bg-[#1A1A1A] px-2 py-1">
+        <option value="left">Left</option>
+        <option value="right">Right</option>
+        <option value="top">Top</option>
+        <option value="bottom">Bottom</option>
+      </select>
+    </div>
+  </div>
+
+
+
+ 
+
+
+
+
+
+
+
+<div class="flex gap-0">
+      <div class="flex flex-col items-center gap-2 w-40 bg-[#141414] text-white font-semibold">
+      <label for="scanlines-slider" class="text-center">Scanline Size/BW</label>
+      <input type="range" id="scanlines-slider" min="-5" max="5" step="1" value="0" class="w-full slider-fill">
+      <span id="scanlines-value">0</span>
+    </div>
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#141414] text-white font-semibold">
+      <label for="scanlineSpacing-slider" class="text-center">Scanline Spacing</label>
+      <input type="range" id="scanlineSpacing-slider" min="1" max="5" step="1" value="1" class="w-full slider-fill">
+      <span id="scanlineSpacing-value">0</span>
+    </div>
+  </div>
+
+
+
+<div class="flex gap-0">
+    
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+    <label for="scanlineComplexMode-dropdown" class="text-center">Scanline Mode</label>
+      <select id="scanlineComplexMode-dropdown" class="w-full rounded border bg-[#1A1A1A] px-2 py-1">
+        <option value="horizontal">Horizontal</option>
+        <option value="vertical">Vertical</option>
+        <option value="grid">Grid</option>
+        <option value="gridCrossBright">GridCrossBright</option>
+      </select>
+    </div>
+
+
+
+
+      <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+      
+    <div class="flex gap-1 items-center">
+      <label for="noise-slider" class="text-center mr-1">Noise</label>
+      
+      <div class="flex gap-1">
+        <input type="checkbox" id="noiseA-checkbox">
+        <label for="noiseA-checkbox" class="cursor-pointer" title="Smooth Kernel Noise">A</label>
+        <input type="checkbox" id="noiseB-checkbox">
+        <label for="noiseB-checkbox" class="cursor-pointer" title="2D Correlated Noise">B</label>
+        <input type="checkbox" id="noiseC-checkbox">
+        <label for="noiseC-checkbox" class="cursor-pointer" title="Chromatic Noise with Large Grain">C</label>
+      </div>
+
+    </div>
+      
+      <input type="range" id="noise-slider" min="0" max="1" step="0.01" value="0" class="w-full slider-fill">
+      <span id="noise-value">0</span>
+    </div>
+    
+<!--  -->
+</div>
+
+
+
+
+
+
+
+
+
+
+  <div class="flex gap-0">
+    
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+      <label for="chromaticAberration-slider" class="text-center">Chromatic Abb</label>
+      <input type="range" id="chromaticAberration-slider" min="0" max="500" step="1" value="0" class="w-full slider-fill">
+      <span id="chromaticAberration-value">0</span>
+    </div>
+
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+    <label for="chromaticAbbMode-dropdown" class="text-center">Chromatic Mode</label>
+      <select id="chromaticAbbMode-dropdown" class="w-full rounded border bg-[#1A1A1A] px-2 py-1">
+        <option value="horizontal">Horizontal</option>
+        <option value="vertical">Vertical</option>
+        <option value="diagonal">Diagonal</option>
+        <option value="radial">Radial</option>
+        <option value="random">Random</option>
+        <option value="grid">Grid</option>
+      </select>
+    </div>
+    <!--  -->
+  </div>
+
+  
+
+  <div class="flex gap-0">
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+      <label for="blur-slider" class="text-center">Blur: Motion / Box</label>
+      <input type="range" id="blur-slider" min="-10" max="3" step="1" value="0" class="w-full slider-fill">
+      <span id="blur-value">0</span>
+    </div>
+
+    <div class="flex flex-col items-center gap-4 w-40 bg-[#111111] text-white font-semibold">
+      <label for="vignette-checkbox">Vignette</label>
+      <input type="checkbox" id="vignette-checkbox" class="w-5 h-5 mt-0">
+    </div>
+  </div>
+
+
+   <div class="flex gap-0 mb-3">
+     <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+      <label for="blendMode" class="text-center">Blend Mode</label>
+      <select id="blendMode" class="w-full rounded border bg-[#111111] px-2 py-1">
+        <!-- Normal / Standard -->
+        <option value="normal">Normal</option>
+
+        <!-- Darken group -->
+        <option value="multiply">Multiply</option>
+        <option value="darken">Darken</option>
+        <option value="colorburn">Color Burn</option>
+        <option value="subtract">Subtract</option>
+
+        <!-- Lighten group -->
+        <option value="screen">Screen</option>
+        <option value="lighten">Lighten</option>
+        <option value="colordodge">Color Dodge</option>
+        <option value="add">Add / Linear Dodge</option>
+
+        <!-- Contrast / Overlay group -->
+        <option value="overlay">Overlay</option>
+        <option value="soft-light">Soft Light</option>
+        <option value="hard-light">Hard Light</option>
+
+        <!-- Inversion / Difference group -->
+        <option value="difference">Difference</option>
+        <option value="exclusion">Exclusion</option>
+      </select>
+    </div>
+
+    <div class="flex flex-col items-center gap-2 w-40 bg-[#111111] text-white font-semibold">
+      <label for="blendAmount-slider" class="text-center">Blend Amount</label>
+      <input type="range" id="blendAmount-slider" min="0.1" max="1" step="0.1" value="1" class="w-full slider-fill" />
+      <span id="blendAmount-value">1</span>
+    </div>
+   </div>
+
+
+
+
+<!--  -->
+</div>
+<!-- \sliders -->
+<!--  -->
+
+
+<!-- \container -->
+</div>
+
+
+
+
+
+<script src="script.js" type="module"></script>
+
+</body>
+</html>
