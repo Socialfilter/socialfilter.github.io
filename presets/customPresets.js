@@ -164,7 +164,7 @@ export function initCustomPresets({ canvas, ctx, controls, getOriginalImageData 
   btn.setAttribute("data-preset", displayName);
   btn.textContent = displayName; // truncated for UI
 
-  // ✅ Store the full file name (with .json) in the dataset
+  //  Store the full file name (with .json) in the dataset
   btn.dataset.fullName = settings.fullNameWithExtension || settings.fullName || displayName;
   btn.title = btn.dataset.fullName; // tooltip shows full name
 
